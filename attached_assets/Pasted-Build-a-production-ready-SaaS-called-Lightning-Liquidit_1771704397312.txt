@@ -1,0 +1,223 @@
+Build a production-ready SaaS called Lightning Liquidity Intelligence (LLI) using:
+	•	Java 21
+	•	Spring Boot
+	•	PostgreSQL
+	•	JPA / Hibernate
+	•	REST APIs
+	•	Simple React frontend (Vite)
+	•	JWT authentication
+
+This is a multi-tenant SaaS that connects to Lightning nodes (LND only for MVP) via a local agent and analyzes channel liquidity, routing performance, and rebalance opportunities.
+
+⸻
+
+Core Requirements
+
+1. Multi-Tenant Auth
+
+Implement:
+	•	User registration + login
+	•	JWT auth
+	•	Accounts (multi-tenant)
+	•	Roles:
+	•	ACCOUNT_ADMIN
+	•	FULL_ACCESS
+	•	VIEW_ONLY
+
+Tables:
+	•	accounts
+	•	users
+	•	memberships
+	•	nodes
+
+All queries must be scoped by account_id.
+
+⸻
+
+2. Node Registration
+
+Allow users to:
+	•	Create a node
+	•	Generate a secure agent token
+	•	View node dashboard
+
+Nodes store:
+	•	pubkey
+	•	name
+	•	account_id
+	•	created_at
+
+⸻
+
+3. Agent Ingestion API
+
+Create endpoint:
+
+POST /api/ingest/v1/node/{nodeId}
+
+Protected by agent token (not user JWT).
+
+Accept JSON payload with:
+	•	node summary
+	•	channel list
+	•	channel balances
+	•	forwarding stats (7d + 30d)
+	•	fee policies
+
+Persist into:
+	•	channel_snapshots
+	•	node_snapshots
+	•	forward_events (optional summary only for MVP)
+
+Snapshots must be time-series (timestamped rows).
+
+⸻
+
+4. Liquidity Scoring Engine
+
+Create a service that runs hourly and calculates an “Opportunity Score” per channel using:
+
+score =
+(imbalance_weight * imbalance_ratio) +
+(demand_weight * forward_volume_7d) +
+(yield_weight * fees_earned_30d) -
+(cost_weight * estimated_rebalance_cost)
+
+Store computed score in channel_snapshots.
+
+Expose:
+
+GET /api/nodes/{nodeId}/opportunities
+
+Return top:
+	•	Needs inbound liquidity
+	•	Needs outbound liquidity
+	•	High yield channels
+
+⸻
+
+5. Rebalance Planner (No Execution Yet)
+
+Create:
+
+POST /api/nodes/{nodeId}/rebalance-plans
+
+System generates suggested transfers between channels:
+	•	from_channel_id
+	•	to_channel_id
+	•	amount_sat
+	•	estimated_cost_sat
+	•	confidence_level
+
+Allow:
+	•	Approve plan
+	•	Mark executed
+	•	Export CSV
+
+⸻
+
+6. Dashboard Endpoints
+
+GET /api/nodes/{nodeId}/overview
+Return:
+	•	total capacity
+	•	total local liquidity
+	•	total remote liquidity
+	•	7d routing fees
+	•	30d routing fees
+	•	channel count
+
+GET /api/nodes/{nodeId}/channels
+Sortable + filterable by:
+	•	imbalance
+	•	revenue
+	•	score
+
+⸻
+
+7. Alerts Engine
+
+Create simple rule engine:
+Trigger alerts if:
+	•	imbalance > 80%
+	•	failure rate > 10%
+	•	routing revenue drops > 50% week over week
+
+Store in alerts table.
+
+Expose:
+
+GET /api/nodes/{nodeId}/alerts
+
+⸻
+
+8. Database Schema (Required Tables)
+
+accounts
+users
+memberships
+nodes
+node_snapshots
+channels
+channel_snapshots
+rebalance_plans
+rebalance_plan_items
+alerts
+
+Include proper indexes for time-series queries.
+
+⸻
+
+9. Frontend Pages
+	•	Login
+	•	Nodes list
+	•	Node Overview Dashboard
+	•	Channels Table
+	•	Opportunities
+	•	Rebalance Plans
+	•	Alerts
+
+Use minimal clean UI (no heavy design required).
+
+⸻
+
+10. Security Requirements
+	•	Never store node macaroons
+	•	Agent uses rotating token
+	•	JWT expiration
+	•	Per-account isolation
+	•	Basic audit logging for plan approvals
+
+⸻
+
+Non-Functional Requirements
+	•	Clean layered architecture:
+	•	controller
+	•	service
+	•	repository
+	•	model
+	•	DTO separation
+	•	Proper exception handling
+	•	Dockerfile included
+	•	docker-compose for Postgres
+	•	Seed test data for demo mode
+
+⸻
+
+Deliverables
+	•	Fully runnable app
+	•	API documented with Swagger
+	•	Sample agent JSON payload
+	•	README explaining:
+	•	how to run
+	•	how to create account
+	•	how to simulate node ingestion
+
+⸻
+
+If Replit asks follow-up questions:
+Choose:
+	•	Web app
+	•	Java
+	•	PostgreSQL
+	•	REST API
